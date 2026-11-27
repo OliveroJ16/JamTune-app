@@ -13,6 +13,10 @@
     <!-- Permiso para reproducción o conexión desde la nube -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Permisos de servicio en primer plano para reproducción en segundo plano, notificación y bloqueo -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -22,6 +26,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.JamTune">
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -34,6 +39,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Servicio de sesión multimedia para panel de notificaciones y pantalla de bloqueo -->
+        <service
+            android:name=".PlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
     </application>
 
 </manifest>

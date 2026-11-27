@@ -1,6 +1,7 @@
 package com.olivero.jamtune
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.net.Uri
@@ -39,8 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import com.olivero.jamtune.model.AlbumItem
 import com.olivero.jamtune.model.ArtistItem
 import com.olivero.jamtune.model.DeviceAudioLoader
@@ -54,6 +57,7 @@ import com.olivero.jamtune.ui.sourse.SourceSelectionScreen
 import com.olivero.jamtune.ui.theme.JamTuneTheme
 import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 
 private enum class AppScreen { SOURCE, LIBRARY, PLAYER }
@@ -79,13 +83,23 @@ class MainActivity : ComponentActivity() {
                     Manifest.permission.READ_EXTERNAL_STORAGE
                 }
 
-                val exoPlayer = remember {
-                    ExoPlayer.Builder(context).build()
-                }
+                var mediaController by remember { mutableStateOf<MediaController?>(null) }
 
-                DisposableEffect(Unit) {
+                DisposableEffect(context) {
+                    val sessionToken = SessionToken(
+                        context,
+                        ComponentName(context, PlaybackService::class.java)
+                    )
+                    val controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
+                    val attachJob = scope.launch {
+                        mediaController = controllerFuture.await()
+                    }
+
                     onDispose {
-                        exoPlayer.release()
+                        attachJob.cancel()
+                        mediaController?.release()
+                        MediaController.releaseFuture(controllerFuture)
+                        mediaController = null
                     }
                 }
 
@@ -148,26 +162,44 @@ class MainActivity : ComponentActivity() {
                 var totalDurationMs by remember { mutableLongStateOf(0L) }
                 var sliderPosition by remember { mutableFloatStateOf(0f) }
 
-                DisposableEffect(exoPlayer) {
+                DisposableEffect(mediaController) {
+                    val controller = mediaController ?: return@DisposableEffect onDispose {}
+                    isPlaying = controller.isPlaying
+                    if (controller.duration > 0) {
+                        totalDurationMs = controller.duration
+                    }
+
                     val listener = object : Player.Listener {
                         override fun onIsPlayingChanged(playing: Boolean) {
                             isPlaying = playing
                         }
 
                         override fun onPlaybackStateChanged(playbackState: Int) {
-                            if (playbackState == Player.STATE_READY && exoPlayer.duration > 0) {
-                                totalDurationMs = exoPlayer.duration
+                            if (playbackState == Player.STATE_READY && controller.duration > 0) {
+                                totalDurationMs = controller.duration
+                            }
+                        }
+
+                        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                            val mediaId = mediaItem?.mediaId ?: return
+                            val matchedSong = activeSongs.firstOrNull { it.id.toString() == mediaId }
+                            if (matchedSong != null) {
+                                currentSong = matchedSong
+                                isFavorite = matchedSong.isFavorite
+                                currentPositionMs = 0L
+                                sliderPosition = 0f
                             }
                         }
                     }
-                    exoPlayer.addListener(listener)
-                    onDispose { exoPlayer.removeListener(listener) }
+                    controller.addListener(listener)
+                    onDispose { controller.removeListener(listener) }
                 }
 
-                LaunchedEffect(isPlaying) {
+                LaunchedEffect(isPlaying, mediaController) {
+                    val controller = mediaController ?: return@LaunchedEffect
                     while (isPlaying) {
-                        val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
-                        val dur = exoPlayer.duration.takeIf { it > 0 } ?: totalDurationMs
+                        val pos = controller.currentPosition.coerceAtLeast(0L)
+                        val dur = controller.duration.takeIf { it > 0 } ?: totalDurationMs
                         currentPositionMs = pos
                         if (dur > 0) {
                             totalDurationMs = dur
@@ -185,21 +217,37 @@ class MainActivity : ComponentActivity() {
                     currentScreen = AppScreen.PLAYER
 
                     val uriString = song.contentUri
-                    if (!uriString.isNullOrBlank()) {
-                        exoPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(uriString)))
-                        exoPlayer.prepare()
-                        exoPlayer.play()
+                    val controller = mediaController
+                    if (!uriString.isNullOrBlank() && controller != null) {
+                        val metadata = MediaMetadata.Builder()
+                            .setTitle(song.title)
+                            .setArtist(song.artist)
+                            .setAlbumTitle(song.album)
+                            .build()
+
+                        val mediaItem = MediaItem.Builder()
+                            .setMediaId(song.id.toString())
+                            .setUri(Uri.parse(uriString))
+                            .setMediaMetadata(metadata)
+                            .build()
+
+                        controller.setMediaItem(mediaItem)
+                        controller.prepare()
+                        controller.play()
                     } else {
-                        exoPlayer.stop()
+                        controller?.stop()
                         isPlaying = false
                     }
                 }
 
                 fun togglePlayPause() {
-                    if (exoPlayer.isPlaying) {
-                        exoPlayer.pause()
-                    } else if (currentSong?.contentUri != null) {
-                        exoPlayer.play()
+                    val controller = mediaController
+                    if (controller != null && currentSong?.contentUri != null) {
+                        if (controller.isPlaying) {
+                            controller.pause()
+                        } else {
+                            controller.play()
+                        }
                     } else {
                         isPlaying = !isPlaying
                     }
@@ -288,7 +336,7 @@ class MainActivity : ComponentActivity() {
                                         if (totalDurationMs > 0) {
                                             val seekMs = (newProgress * totalDurationMs).toLong()
                                             currentPositionMs = seekMs
-                                            exoPlayer.seekTo(seekMs)
+                                            mediaController?.seekTo(seekMs)
                                         }
                                     },
                                     onQueueClick = { currentScreen = AppScreen.LIBRARY }
