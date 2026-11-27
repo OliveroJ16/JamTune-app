@@ -50,8 +50,8 @@ import com.olivero.jamtune.model.SongItem
 import com.olivero.jamtune.model.TrackUiState
 import com.olivero.jamtune.ui.library.LibraryScreen
 import com.olivero.jamtune.ui.player.PlayerScreen
-import com.olivero.jamtune.ui.source.SourceSelectionScreen
-import com.olivero.jamtune.ui.theme.MyApplicationTheme
+import com.olivero.jamtune.ui.sourse.SourceSelectionScreen
+import com.olivero.jamtune.ui.theme.JamTuneTheme
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
         setContent {
-            MyApplicationTheme {
+            JamTuneTheme {
                 ForceDarkSystemBars()
 
                 val context = LocalContext.current
