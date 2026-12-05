@@ -1,4 +1,4 @@
-package com.olivero.jamtune
+package com.olivero.jamtune.service
 
 import android.content.Intent
 import androidx.media3.common.AudioAttributes

@@ -1,4 +1,4 @@
-package com.olivero.jamtune.model
+package com.olivero.jamtune.ui.player
 
 import androidx.annotation.DrawableRes
 

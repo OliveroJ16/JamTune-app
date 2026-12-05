@@ -1,4 +1,4 @@
-package com.olivero.jamtune
+package com.olivero.jamtune.service
 
 import android.content.ComponentName
 import android.content.Context

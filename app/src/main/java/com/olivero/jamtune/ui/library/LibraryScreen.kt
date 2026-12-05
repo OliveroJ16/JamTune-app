@@ -60,13 +60,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.olivero.jamtune.model.AlbumArtLoader
-import com.olivero.jamtune.model.AlbumItem
-import com.olivero.jamtune.model.ArtistItem
-import com.olivero.jamtune.model.FolderItem
-import com.olivero.jamtune.model.MainTab
-import com.olivero.jamtune.model.PlaylistItem
-import com.olivero.jamtune.model.SongItem
+import com.olivero.jamtune.data.loaders.AlbumArtLoader
+import com.olivero.jamtune.data.models.AlbumItem
+import com.olivero.jamtune.data.models.ArtistItem
+import com.olivero.jamtune.data.models.FolderItem
+import com.olivero.jamtune.data.models.MainTab
+import com.olivero.jamtune.data.models.PlaylistItem
+import com.olivero.jamtune.data.models.SongItem
 
 
 private val BackgroundDark = Color(0xFF232530)

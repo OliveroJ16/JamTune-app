@@ -56,8 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.olivero.jamtune.model.AlbumArtLoader
-import com.olivero.jamtune.model.TrackUiState
+import com.olivero.jamtune.data.loaders.AlbumArtLoader
 
 private val BackgroundDark = Color(0xFF232530)
 private val CoverSurface = Color(0xFF2C313C)

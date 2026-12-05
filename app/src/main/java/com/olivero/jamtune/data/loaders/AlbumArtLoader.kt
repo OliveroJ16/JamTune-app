@@ -1,4 +1,4 @@
-package com.olivero.jamtune.model
+package com.olivero.jamtune.data.loaders
 
 import android.content.Context
 import android.graphics.Bitmap

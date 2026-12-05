@@ -1,8 +1,12 @@
-package com.olivero.jamtune.model
+package com.olivero.jamtune.data.loaders
 
 import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
+import com.olivero.jamtune.data.models.AlbumItem
+import com.olivero.jamtune.data.models.ArtistItem
+import com.olivero.jamtune.data.models.FolderItem
+import com.olivero.jamtune.data.models.SongItem
 import java.util.Locale
 
 data class DeviceLibraryData(

@@ -1,4 +1,4 @@
-package com.olivero.jamtune.ui.sourse
+package com.olivero.jamtune.ui.source
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
